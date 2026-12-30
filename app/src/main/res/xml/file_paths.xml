@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- The scratch folder the camera writes into. -->
+    <cache-path name="captures" path="captures/" />
+    <!-- Entry media, readable only by the app the user picks when sharing. -->
+    <files-path name="photos" path="photos/" />
+</paths>
