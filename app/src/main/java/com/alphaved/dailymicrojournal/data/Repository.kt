@@ -13,6 +13,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
 import java.util.UUID
 import kotlin.math.roundToInt
 
@@ -39,6 +41,12 @@ fun EntryWithDetails.toDraft() = Draft(
 
 /** A feeling picked on its own is kept for the calendar and charts, but is not listed or counted as a memory. */
 val EntryWithDetails.isMoment get() = !toDraft().isMoodOnly
+
+/**
+ * How a restore went: how many memories and entries were added (entries include days with only a mood),
+ * how many were replaced by a newer version, and how many photos and videos the file did not have.
+ */
+data class Restored(val memories: Int, val entries: Int, val replaced: Int, val missing: Int)
 
 class JournalRepository(private val context: Context, private val db: JournalDatabase) {
     private val dao = db.dao()
@@ -107,17 +115,49 @@ class JournalRepository(private val context: Context, private val db: JournalDat
         }
     }
 
+    /** The entries that count as memories, without the days that only have a mood. */
+    suspend fun memories(): List<SavedEntry> = dao.all().filter { it.isMoment }.map { it.toSaved() }
+
+    /** Writes the whole journal to [out]. Returns how many photos and videos could not be found. */
+    suspend fun backUp(out: OutputStream): Int = writeLock.withLock {
+        val entries = dao.all().map { it.toSaved() }
+        withContext(Dispatchers.IO) { writeBackup(out, entries, ::photoFile) }
+    }
+
+    /** Adds what a backup holds to the journal. Nothing is removed; see [planRestore]. */
+    suspend fun restore(input: InputStream): Restored = writeLock.withLock {
+        val backup = withContext(Dispatchers.IO) { readBackup(input, ::photoFile) }
+        try {
+            db.withTransaction {
+                val plan = planRestore(dao.all().map { it.entry }, backup.entries)
+                plan.add.forEach { write(it.day, null, it.draft, it.updatedAt, it.createdAt) }
+                plan.replace.forEach { (id, saved) ->
+                    write(saved.day, dao.find(id)!!.entry, saved.draft, saved.updatedAt, saved.createdAt)
+                }
+                Restored(plan.add.count { !it.draft.isMoodOnly }, plan.add.size, plan.replace.size, backup.missing)
+            }
+        } catch (e: Throwable) {
+            backup.added.forEach { it.delete() }
+            throw e
+        }
+    }
+
     /** An entry that ends up empty is removed. Returns the entry's id, or 0 if there is none. */
-    private suspend fun write(day: Long, existing: JournalEntry?, draft: Draft): Long {
+    private suspend fun write(
+        day: Long,
+        existing: JournalEntry?,
+        draft: Draft,
+        updatedAt: Long = System.currentTimeMillis(),
+        createdAt: Long = existing?.createdAt ?: updatedAt,
+    ): Long {
         if (draft.isEmpty) {
             existing?.let { dao.delete(it.id) }
             dao.deleteUnusedTags()
             return 0
         }
-        val now = System.currentTimeMillis()
         val entry = JournalEntry(
             existing?.id ?: 0, draft.title, draft.content, draft.mood, day,
-            existing?.createdAt ?: now, now, draft.isFavorite,
+            createdAt, updatedAt, draft.isFavorite,
         )
         val id = if (existing == null) dao.insert(entry) else entry.id.also { dao.update(entry) }
         dao.clearPhotos(id)

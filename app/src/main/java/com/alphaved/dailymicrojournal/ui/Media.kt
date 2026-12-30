@@ -392,19 +392,13 @@ private fun PlaybackTime(millis: Int) {
 fun MediaSheet(
     session: String,
     media: MediaImporter,
-    lock: LockViewModel,
     onCamera: (video: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    // These leave for another app, which must not lock this one on return.
-    fun elsewhere(open: (String) -> Unit): () -> Unit = {
-        lock.expectExternalScreen()
-        open(session)
-    }
     val options = listOf(
-        Triple(R.drawable.ic_gallery, "Select From Gallery", elsewhere(media::fromGallery)),
-        Triple(R.drawable.ic_photo_grid, "Select From Photo Picker", elsewhere(media::fromPhotoPicker)),
-        Triple(R.drawable.ic_file, "Select From File", elsewhere(media::fromFiles)),
+        Triple(R.drawable.ic_gallery, "Select From Gallery") { media.fromGallery(session) },
+        Triple(R.drawable.ic_photo_grid, "Select From Photo Picker") { media.fromPhotoPicker(session) },
+        Triple(R.drawable.ic_file, "Select From File") { media.fromFiles(session) },
         // The camera needs a permission first.
         Triple(R.drawable.ic_camera, "Take a Photo") { onCamera(false) },
         Triple(R.drawable.ic_video, "Record a Video") { onCamera(true) },

@@ -18,7 +18,7 @@ import java.util.UUID
 
 /**
  * Gets photos and videos from other apps into the open form. It lives on the activity, not on a screen,
- * so a result still arrives if the app locked, or Android closed it, while the camera was open.
+ * so a result still arrives if Android closed the app while the camera was open.
  */
 class MediaImporter(private val activity: ComponentActivity) {
     private var session = ""

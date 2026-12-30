@@ -2,11 +2,14 @@ package com.alphaved.dailymicrojournal.ui
 
 import android.Manifest
 import android.app.TimePickerDialog
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.text.format.DateFormat
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.biometric.BiometricManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -26,13 +29,10 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -45,12 +45,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -58,10 +58,16 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.alphaved.dailymicrojournal.FileTask
 import com.alphaved.dailymicrojournal.JournalApp
+import com.alphaved.dailymicrojournal.JournalFiles
 import com.alphaved.dailymicrojournal.R
+import com.alphaved.dailymicrojournal.data.EntryWithDetails
 import com.alphaved.dailymicrojournal.data.Settings
 import com.alphaved.dailymicrojournal.data.ThemeMode
+import com.alphaved.dailymicrojournal.data.isMoment
 import com.alphaved.dailymicrojournal.reminder.Reminder
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -69,11 +75,22 @@ import java.time.format.FormatStyle
 import kotlinx.coroutines.launch
 
 @Composable
-fun SettingsScreen(settings: Settings, lock: LockViewModel, onTheme: () -> Unit) {
+fun SettingsScreen(
+    settings: Settings,
+    lock: LockViewModel,
+    files: JournalFiles,
+    entries: List<EntryWithDetails>,
+    onTheme: () -> Unit,
+) {
     val context = LocalContext.current
     val app = context.applicationContext as JournalApp
     var pinDialog by remember { mutableStateOf(false) }
     var securityDialog by remember { mutableStateOf(false) }
+    var offerFingerprint by rememberSaveable { mutableStateOf(false) }
+    var addFingerprint by rememberSaveable { mutableStateOf(false) }
+    var allowAlarms by rememberSaveable { mutableStateOf(false) }
+    var asking by rememberSaveable { mutableStateOf<DataAction?>(null) }
+    val task by app.fileTask.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
     val accent = accent()
     val locked = settings.pinHash != null
@@ -83,12 +100,36 @@ fun SettingsScreen(settings: Settings, lock: LockViewModel, onTheme: () -> Unit)
             app.settings.setReminder(on, minutes)
             if (on) Reminder.schedule(app, minutes) else Reminder.cancel(app)
         }
+        // Android 14 and later do not allow this by themselves.
+        if (on && !Reminder.canBeExact(context)) allowAlarms = true
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) setReminder(true)
         else Toast.makeText(context, "Allow notifications in system settings to get reminders", Toast.LENGTH_LONG).show()
     }
     fun comingSoon(what: String) = Toast.makeText(context, "$what is coming soon", Toast.LENGTH_SHORT).show()
+
+    // Only on once the phone has recognised the person, so it is known to work.
+    fun turnOnFingerprint() {
+        if (canUseBiometrics(context)) {
+            showBiometricPrompt(context as FragmentActivity, "Turn on fingerprint unlock") {
+                app.scope.launch { app.settings.setBiometric(true) }
+            }
+        } else {
+            securityDialog = false
+            addFingerprint = true
+        }
+    }
+
+    fun choose(action: DataAction) {
+        val nothing = when (action) {
+            DataAction.PDF -> entries.none { it.isMoment }
+            DataAction.BACKUP -> entries.isEmpty()
+            DataAction.RESTORE -> false
+        }
+        if (nothing) app.fileTask.value = FileTask.Done("Nothing to save yet", "Write a memory first.")
+        else asking = action
+    }
 
     val time = LocalTime.of(settings.reminderMinutes / 60, settings.reminderMinutes % 60)
     val timeText = time.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
@@ -137,7 +178,7 @@ fun SettingsScreen(settings: Settings, lock: LockViewModel, onTheme: () -> Unit)
 
         Group("Journaling") {
             SettingRow(
-                rememberVectorPainter(Icons.Outlined.Notifications),
+                painterResource(R.drawable.ic_settings_reminder),
                 "Daily reminder",
                 subtitle = if (settings.reminderOn) "$timeText every ${if (time.hour >= 17) "evening" else "day"}" else "Off",
                 // The row changes the time; the switch turns the reminder on and off.
@@ -145,7 +186,6 @@ fun SettingsScreen(settings: Settings, lock: LockViewModel, onTheme: () -> Unit)
             ) {
                 Toggle("Daily reminder", settings.reminderOn) { on ->
                     if (on && Build.VERSION.SDK_INT >= 33) {
-                        lock.expectExternalScreen()
                         permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                     } else {
                         setReminder(on)
@@ -153,13 +193,13 @@ fun SettingsScreen(settings: Settings, lock: LockViewModel, onTheme: () -> Unit)
                 }
             }
             HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.6f))
-            SettingRow(painterResource(R.drawable.ic_question), "Daily writing prompts") {
+            SettingRow(painterResource(R.drawable.ic_settings_prompts), "Daily writing prompts") {
                 Toggle("Daily writing prompts", settings.prompts) { on -> app.scope.launch { app.settings.setPrompts(on) } }
             }
         }
 
         Group("Preferences") {
-            SettingRow(painterResource(R.drawable.ic_palette), "Theme selection", onClick = onTheme) {
+            SettingRow(painterResource(R.drawable.ic_settings_theme), "Theme selection", onClick = onTheme) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(settings.color.label, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     Chevron()
@@ -188,36 +228,33 @@ fun SettingsScreen(settings: Settings, lock: LockViewModel, onTheme: () -> Unit)
         }
 
         Group("Privacy & Security") {
-            SettingRow(rememberVectorPainter(Icons.Outlined.Lock), "App Lock") {
+            SettingRow(painterResource(R.drawable.ic_settings_lock), "App Lock") {
                 Toggle("App Lock", locked) { on ->
                     if (on) pinDialog = true else app.scope.launch { app.settings.setPin(null) }
                 }
             }
             HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.6f))
             SettingRow(
-                painterResource(R.drawable.ic_pin),
+                painterResource(R.drawable.ic_settings_pin),
                 "PIN protection & Fingerprint",
                 onClick = { if (locked) securityDialog = true else pinDialog = true },
             ) { Chevron() }
         }
 
         Group("Data & Backup") {
-            listOf(
-                Triple(R.drawable.ic_file, "PDF export", "PDF export"),
-                Triple(R.drawable.ic_save, "Local backup", "Local backup"),
-                Triple(0, "Restore backup", "Restoring a backup"),
-            ).forEachIndexed { index, (icon, label, name) ->
+            DataAction.entries.forEachIndexed { index, action ->
                 if (index > 0) HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.6f))
                 SettingRow(
-                    if (icon == 0) rememberVectorPainter(Icons.Filled.Refresh) else painterResource(icon),
-                    label,
-                    onClick = { comingSoon(name) },
+                    painterResource(action.icon),
+                    action.title,
+                    onClick = { choose(action) },
                 ) { Chevron() }
             }
         }
 
         Text(
-            "Your journal stays on this phone and is not backed up to the cloud. Uninstalling the app deletes it.",
+            "Your journal stays on this phone and is not backed up to the cloud. Uninstalling the app deletes it, " +
+                "so save a backup now and then.",
             Modifier.fillMaxWidth(),
             style = MaterialTheme.typography.bodySmall,
             color = colors.onSurfaceVariant,
@@ -232,11 +269,13 @@ fun SettingsScreen(settings: Settings, lock: LockViewModel, onTheme: () -> Unit)
             title = { Text("PIN & Fingerprint", style = heading(MaterialTheme.typography.titleLarge)) },
             text = {
                 Column {
-                    if (canUseBiometrics(context)) {
+                    // Also offered before a fingerprint is saved on the phone, to say how to add one.
+                    val status = biometricStatus(context)
+                    if (status == BiometricManager.BIOMETRIC_SUCCESS || status == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Unlock with fingerprint", Modifier.weight(1f))
-                            Toggle("Unlock with fingerprint", settings.biometric) { on ->
-                                app.scope.launch { app.settings.setBiometric(on) }
+                            Toggle("Unlock with fingerprint", settings.biometric && canUseBiometrics(context)) { on ->
+                                if (on) turnOnFingerprint() else app.scope.launch { app.settings.setBiometric(false) }
                             }
                         }
                     }
@@ -253,7 +292,141 @@ fun SettingsScreen(settings: Settings, lock: LockViewModel, onTheme: () -> Unit)
             // Set first, so turning the lock on does not immediately lock the person out of this screen.
             lock.unlocked = true
             app.scope.launch { app.settings.setPin(pin) }
+            // Offered once, when the lock is first turned on.
+            if (!locked && !settings.biometric && canUseBiometrics(context)) offerFingerprint = true
         }
+    }
+
+    if (offerFingerprint) {
+        ChoiceDialog(
+            title = "Unlock with fingerprint?",
+            message = "You can open Moment with your fingerprint. Your PIN keeps working too.",
+            confirmLabel = "Turn on",
+            onConfirm = { offerFingerprint = false; turnOnFingerprint() },
+            dismissLabel = "Not now",
+            onDismiss = { offerFingerprint = false },
+            onClose = { offerFingerprint = false },
+            confirmColor = accent.strong,
+            onConfirmColor = accent.onStrong,
+        )
+    }
+
+    if (allowAlarms) {
+        ChoiceDialog(
+            title = "Allow exact reminders",
+            message = "Without \"Alarms & reminders\" this phone can show your reminder late, by up to an hour.",
+            confirmLabel = "Open Settings",
+            onConfirm = {
+                allowAlarms = false
+                if (Build.VERSION.SDK_INT >= 31) {
+                    context.startActivity(
+                        Intent(
+                            android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                            Uri.fromParts("package", context.packageName, null),
+                        ),
+                    )
+                }
+            },
+            dismissLabel = "Not now",
+            onDismiss = { allowAlarms = false },
+            onClose = { allowAlarms = false },
+            confirmColor = accent.strong,
+            onConfirmColor = accent.onStrong,
+        )
+    }
+
+    if (addFingerprint) {
+        ChoiceDialog(
+            title = "Add a fingerprint first",
+            message = "This phone has no fingerprint saved. Add one in the phone's settings, then turn this on.",
+            confirmLabel = "Open Settings",
+            onConfirm = {
+                addFingerprint = false
+                context.startActivity(Intent(android.provider.Settings.ACTION_SECURITY_SETTINGS))
+            },
+            dismissLabel = "Cancel",
+            onDismiss = { addFingerprint = false },
+            onClose = { addFingerprint = false },
+            confirmColor = accent.strong,
+            onConfirmColor = accent.onStrong,
+        )
+    }
+
+    asking?.let { action ->
+        ChoiceDialog(
+            title = action.title,
+            message = action.message,
+            confirmLabel = action.confirm,
+            onConfirm = {
+                asking = null
+                when (action) {
+                    DataAction.PDF -> files.exportPdf()
+                    DataAction.BACKUP -> files.backUp()
+                    DataAction.RESTORE -> files.restore()
+                }
+            },
+            dismissLabel = "Cancel",
+            onDismiss = { asking = null },
+            onClose = { asking = null },
+            confirmColor = accent.strong,
+            onConfirmColor = accent.onStrong,
+        )
+    }
+
+    FileTaskDialog(task) { app.fileTask.value = FileTask.Idle }
+}
+
+/** The rows under "Data & Backup", with what each asks before going on. */
+private enum class DataAction(val icon: Int, val title: String, val message: String, val confirm: String) {
+    PDF(
+        R.drawable.ic_settings_pdf,
+        "PDF export",
+        "Puts your memories and their photos in one file. It is not locked with your PIN, so anyone who " +
+            "has the file can read it.",
+        "Save PDF",
+    ),
+    BACKUP(
+        R.drawable.ic_settings_backup,
+        "Local backup",
+        "Saves your journal, with photos and videos, in one file. The file is not locked, so keep it " +
+            "somewhere private.",
+        "Save",
+    ),
+    RESTORE(
+        R.drawable.ic_settings_restore,
+        "Restore backup",
+        "Adds the memories from a backup file to your journal. Nothing is deleted. If a memory is in " +
+            "both, the newer one is kept.",
+        "Choose file",
+    ),
+}
+
+/** Waits for an export, backup or restore, then says how it went. */
+@Composable
+private fun FileTaskDialog(task: FileTask, onClose: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val accent = accent()
+    when (task) {
+        FileTask.Idle -> Unit
+        // Cannot be closed, so that nothing is changed halfway through.
+        is FileTask.Working -> AlertDialog(
+            onDismissRequest = {},
+            containerColor = colors.surfaceContainerLow,
+            text = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    CircularProgressIndicator(Modifier.size(24.dp), color = accent.strong, strokeWidth = 2.dp)
+                    Text(task.message)
+                }
+            },
+            confirmButton = {},
+        )
+        is FileTask.Done -> AlertDialog(
+            onDismissRequest = onClose,
+            containerColor = colors.surfaceContainerLow,
+            title = { Text(task.title, style = heading(MaterialTheme.typography.titleLarge)) },
+            text = { Text(task.message) },
+            confirmButton = { TextButton(onClick = onClose) { Text("OK", color = accent.strong) } },
+        )
     }
 }
 
@@ -287,7 +460,7 @@ private fun SettingRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Icon(icon, contentDescription = null, Modifier.size(18.dp))
+        Icon(icon, contentDescription = null, Modifier.size(20.dp))
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyMedium)
             subtitle?.let {

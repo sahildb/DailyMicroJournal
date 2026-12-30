@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The start screen's icon from Android 12, a square shown 288dp wide. The diary takes 120 by
+     139.6 of those, as in splash_start.xml. They are fractions because Android draws the square at a
+     smaller size first and enlarges it, which would enlarge fixed sizes too. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/splash_diary"
+    android:insetLeft="29.17%"
+    android:insetTop="25.76%"
+    android:insetRight="29.17%"
+    android:insetBottom="25.76%" />

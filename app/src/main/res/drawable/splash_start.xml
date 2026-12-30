@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a phone before Android 12 shows while the app is still loading: the diary in the middle, as
+     SplashScreen first draws it. splash_icon.xml is the same for later versions. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/splash_background" />
+    <item
+        android:width="120dp"
+        android:height="139.6dp"
+        android:drawable="@drawable/splash_diary"
+        android:gravity="center" />
+</layer-list>

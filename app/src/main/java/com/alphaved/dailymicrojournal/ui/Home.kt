@@ -160,18 +160,13 @@ internal fun heading(style: androidx.compose.ui.text.TextStyle) =
 private fun Header(today: Long) {
     val accent = accent()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(
-            Modifier.padding(start = 4.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(painterResource(R.drawable.ic_clover), contentDescription = null, Modifier.size(20.dp), tint = accent.strong)
-            Text(
-                "Moment",
-                style = heading(MaterialTheme.typography.titleLarge).copy(fontSize = 20.sp, lineHeight = 24.sp),
-                color = accent.strong,
-            )
-        }
+        // The name as it is drawn, in the theme's colour.
+        Icon(
+            painterResource(R.drawable.wordmark),
+            contentDescription = "Moment",
+            modifier = Modifier.padding(start = 2.dp, top = 4.dp, bottom = 10.dp).size(width = 100.dp, height = 20.dp),
+            tint = accent.strong,
+        )
         Text("One day. One moment. One memory.", style = heading(MaterialTheme.typography.titleMedium))
         Text(
             formatDay(today),

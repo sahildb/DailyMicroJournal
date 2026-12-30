@@ -310,7 +310,6 @@ class EditorViewModel(application: Application, private val saved: SavedStateHan
 fun EditorScreen(
     entries: List<EntryWithDetails>?,
     media: MediaImporter,
-    lock: LockViewModel,
     onBack: () -> Unit,
     onOpen: (EntryWithDetails) -> Unit,
 ) {
@@ -331,7 +330,6 @@ fun EditorScreen(
         Manifest.permission.RECORD_AUDIO,
         title = "Microphone permission needed",
         message = "To speak your text, allow the microphone in Settings.",
-        lock = lock,
     ) {
         if (!model.dictate()) toast("The microphone could not be opened")
     }
@@ -345,9 +343,7 @@ fun EditorScreen(
         Manifest.permission.CAMERA,
         title = "Camera permission needed",
         message = "To take photos and record videos, allow the camera in Settings.",
-        lock = lock,
     ) {
-        lock.expectExternalScreen()
         if (wantsVideo) media.recordVideo(model.session) else media.takePhoto(model.session)
     }
 
@@ -504,7 +500,7 @@ fun EditorScreen(
             wantsVideo = video
             camera()
         }
-        MediaSheet(model.session, media, lock, onCamera = openCamera) { chooseMedia = false }
+        MediaSheet(model.session, media, onCamera = openCamera) { chooseMedia = false }
     }
     model.dictation?.let { DictationDialog(it, onDone = model::keepDictation, onCancel = model::cancelDictation) }
     // Not before the entry has loaded again, after Android closed the app with the viewer open.

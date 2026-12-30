@@ -25,7 +25,6 @@ fun rememberPermission(
     permission: String,
     title: String,
     message: String,
-    lock: LockViewModel,
     then: () -> Unit,
 ): () -> Unit {
     val context = LocalContext.current
@@ -36,7 +35,6 @@ fun rememberPermission(
     fun refused() = activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
 
     val request = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
-        lock.externalScreenDone()
         if (allowed) then()
         // Android has stopped asking, so it may have shown nothing at all: say what is wrong here.
         else if (!refused()) explaining = true
@@ -49,7 +47,6 @@ fun rememberPermission(
             confirmLabel = "Open Settings",
             onConfirm = {
                 explaining = false
-                lock.expectExternalScreen()
                 context.startActivity(
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
                 )
@@ -66,10 +63,7 @@ fun rememberPermission(
         when {
             ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED -> then()
             refused() -> explaining = true
-            else -> {
-                lock.expectExternalScreen()
-                request.launch(permission)
-            }
+            else -> request.launch(permission)
         }
     }
 }

@@ -33,6 +33,8 @@ data class Settings(
     /** Minutes after midnight. */
     val reminderMinutes: Int = 21 * 60,
     val pinHash: String? = null,
+    /** How many digits the PIN has. Null if it was set before this was stored. */
+    val pinLength: Int? = null,
     val biometric: Boolean = false,
     /** The Daily Question and Gratitude shortcuts on Home. */
     val prompts: Boolean = true,
@@ -47,6 +49,7 @@ class SettingsStore(private val context: Context) {
         val reminderOn = booleanPreferencesKey("reminder_on")
         val reminderMinutes = intPreferencesKey("reminder_minutes")
         val pinHash = stringPreferencesKey("pin_hash")
+        val pinLength = intPreferencesKey("pin_length")
         val biometric = booleanPreferencesKey("biometric")
         val prompts = booleanPreferencesKey("prompts")
     }
@@ -58,6 +61,7 @@ class SettingsStore(private val context: Context) {
             reminderOn = p[Keys.reminderOn] ?: false,
             reminderMinutes = p[Keys.reminderMinutes] ?: (21 * 60),
             pinHash = p[Keys.pinHash],
+            pinLength = p[Keys.pinLength],
             biometric = p[Keys.biometric] ?: false,
             prompts = p[Keys.prompts] ?: true,
         )
@@ -67,6 +71,7 @@ class SettingsStore(private val context: Context) {
     suspend fun setColor(color: ColorTheme) = put(Keys.color, color.name)
     suspend fun setBiometric(on: Boolean) = put(Keys.biometric, on)
     suspend fun setPrompts(on: Boolean) = put(Keys.prompts, on)
+    suspend fun setPinLength(length: Int) = put(Keys.pinLength, length)
 
     suspend fun setReminder(on: Boolean, minutes: Int) {
         context.dataStore.edit {
@@ -80,9 +85,11 @@ class SettingsStore(private val context: Context) {
         context.dataStore.edit {
             if (hash == null) {
                 it.remove(Keys.pinHash)
+                it.remove(Keys.pinLength)
                 it.remove(Keys.biometric)
             } else {
                 it[Keys.pinHash] = hash
+                it[Keys.pinLength] = pin.length
             }
         }
     }

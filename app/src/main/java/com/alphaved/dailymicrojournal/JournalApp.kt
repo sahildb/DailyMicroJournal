@@ -4,6 +4,7 @@ import android.app.Application
 import com.alphaved.dailymicrojournal.data.JournalDatabase
 import com.alphaved.dailymicrojournal.data.JournalRepository
 import com.alphaved.dailymicrojournal.data.SettingsStore
+import com.alphaved.dailymicrojournal.reminder.Reminder
 import com.alphaved.dailymicrojournal.voice.SpeechToText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -21,9 +22,11 @@ class JournalApp : Application() {
     val settings by lazy { SettingsStore(this) }
     val speech by lazy { SpeechToText(this) }
     val imports = MutableStateFlow(Imports())
+    val fileTask = MutableStateFlow<FileTask>(FileTask.Idle)
 
     override fun onCreate() {
         super.onCreate()
         scope.launch { repository.removeOrphans() }
+        scope.launch { Reminder.restore(this@JournalApp) }
     }
 }

@@ -44,6 +44,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.navArgument
+import com.alphaved.dailymicrojournal.JournalFiles
 import com.alphaved.dailymicrojournal.MediaImporter
 import com.alphaved.dailymicrojournal.R
 import com.alphaved.dailymicrojournal.data.EntryWithDetails
@@ -67,7 +68,13 @@ private val Tabs = listOf(
 )
 
 @Composable
-fun AppNavigation(navigation: NavHostController, settings: Settings, lock: LockViewModel, media: MediaImporter) {
+fun AppNavigation(
+    navigation: NavHostController,
+    settings: Settings,
+    lock: LockViewModel,
+    media: MediaImporter,
+    files: JournalFiles,
+) {
     val journal: JournalViewModel = viewModel()
     val entries by journal.entries.collectAsStateWithLifecycle()
     val route = navigation.currentBackStackEntryAsState().value?.destination?.route
@@ -181,7 +188,9 @@ fun AppNavigation(navigation: NavHostController, settings: Settings, lock: LockV
             }
             page("insights", padding) { InsightsScreen(entries.orEmpty()) }
             page("settings", padding) {
-                SettingsScreen(settings, lock, onTheme = { navigation.navigate("theme") { launchSingleTop = true } })
+                SettingsScreen(settings, lock, files, entries.orEmpty()) {
+                    navigation.navigate("theme") { launchSingleTop = true }
+                }
             }
             page("theme", padding) { ThemeScreen(settings.color, onBack = { navigation.popBackStack() }) }
             page(
@@ -194,7 +203,7 @@ fun AppNavigation(navigation: NavHostController, settings: Settings, lock: LockV
                     navArgument("prompt") { defaultValue = "" },
                 ),
             ) {
-                EditorScreen(entries, media, lock, { navigation.popBackStack() }) { item ->
+                EditorScreen(entries, media, { navigation.popBackStack() }) { item ->
                     // The arrows swap the open entry, so Back still returns to the list.
                     navigation.navigate("editor/${item.entry.entryDate}?id=${item.entry.id}") {
                         popUpTo(EDITOR) { inclusive = true }

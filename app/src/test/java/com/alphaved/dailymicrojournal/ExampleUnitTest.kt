@@ -4,6 +4,7 @@ import com.alphaved.dailymicrojournal.data.currentStreak
 import com.alphaved.dailymicrojournal.data.fromThisDay
 import com.alphaved.dailymicrojournal.data.longestStreak
 import com.alphaved.dailymicrojournal.data.weekOf
+import com.alphaved.dailymicrojournal.reminder.nextReminder
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import com.alphaved.dailymicrojournal.ui.CropView
@@ -13,6 +14,8 @@ import com.alphaved.dailymicrojournal.ui.gripAt
 import com.alphaved.dailymicrojournal.voice.addWords
 import com.alphaved.dailymicrojournal.voice.sentenceOf
 import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -91,6 +94,16 @@ class ExampleUnitTest {
         assertEquals("Hello How are you", addWords("Hello ", "How are you"))
         assertEquals("Hello\nHow are you", addWords("Hello\n", "How are you"))
         assertEquals("Hello", addWords("Hello", ""))
+    }
+
+    @Test
+    fun reminderStillComesTodayWhenItsTimeIsSecondsAway() {
+        fun at(day: Int, hour: Int, minute: Int, second: Int = 0) =
+            ZonedDateTime.of(2026, 12, day, hour, minute, second, 0, ZoneOffset.UTC)
+        val quarterToFour = 15 * 60 + 45
+        assertEquals(at(30, 15, 45), nextReminder(at(30, 15, 44, 2), quarterToFour))
+        assertEquals(at(31, 15, 45), nextReminder(at(30, 15, 45), quarterToFour))
+        assertEquals(at(31, 15, 45), nextReminder(at(30, 16, 0), quarterToFour))
     }
 
     @Test

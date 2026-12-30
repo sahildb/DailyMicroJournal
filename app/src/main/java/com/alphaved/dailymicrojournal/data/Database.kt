@@ -80,6 +80,11 @@ interface JournalDao {
     @Query("SELECT * FROM JournalEntry ORDER BY entryDate DESC, createdAt DESC")
     fun observeAll(): Flow<List<EntryWithDetails>>
 
+    /** The whole journal, oldest day first. */
+    @Transaction
+    @Query("SELECT * FROM JournalEntry ORDER BY entryDate, createdAt")
+    suspend fun all(): List<EntryWithDetails>
+
     @Transaction
     @Query("SELECT * FROM JournalEntry WHERE id = :id")
     suspend fun find(id: Long): EntryWithDetails?

@@ -15,12 +15,12 @@
           <targets>
             <Target type="DEFAULT_BOOT">
               <handle>
-                <DeviceId pluginId="LocalEmulator" identifier="path=/Users/imac/.android/avd/Samsung_Galaxy_S25.avd" />
+                <DeviceId pluginId="PhysicalDevice" identifier="serial=1395240516000IW" />
               </handle>
             </Target>
             <Target type="DEFAULT_BOOT">
               <handle>
-                <DeviceId pluginId="PhysicalDevice" identifier="serial=1395240516000IW" />
+                <DeviceId pluginId="LocalEmulator" identifier="path=/Users/imac/.android/avd/Samsung_Galaxy_S25.avd" />
               </handle>
             </Target>
           </targets>
