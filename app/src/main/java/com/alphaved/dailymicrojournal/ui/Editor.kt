@@ -193,6 +193,9 @@ class EditorViewModel(application: Application, private val saved: SavedStateHan
 
     fun edit() = setMode(true)
 
+    /** True when the form was brought up by Edit on the reading screen, so Back returns there. */
+    val openedByEdit get() = saved.get<Boolean>("editing") == true
+
     /** While reading, the heart is stored at once; in the form it waits for Save. */
     fun toggleFavorite() {
         val current = draft ?: return
@@ -353,9 +356,15 @@ fun EditorScreen(
         tag = ""
     }
 
+    // Reading and writing are one destination. Opening the entry afresh shows it as last saved.
+    fun close() {
+        val read = entries.orEmpty().firstOrNull { it.entry.id == model.id }
+        if (model.openedByEdit && read != null) onOpen(read) else onBack()
+    }
+
     fun leave() {
         addTag()
-        if (model.dirty) confirmLeave = true else onBack()
+        if (model.dirty) confirmLeave = true else close()
     }
     BackHandler(enabled = editing) { leave() }
 
@@ -527,13 +536,14 @@ fun EditorScreen(
             confirmLabel = "Save",
             onConfirm = {
                 confirmLeave = false
-                model.save(onBack)
+                // Saving switches to reading by itself.
+                if (model.openedByEdit) model.save() else model.save(onBack)
             },
             dismissLabel = "Discard",
             onDismiss = {
                 confirmLeave = false
                 model.discard()
-                onBack()
+                close()
             },
             onClose = { confirmLeave = false },
             confirmColor = accent().strong,
@@ -712,8 +722,9 @@ private fun MediaSection(
                     )
                 }
             } else {
+                // Full width, so that they start at the left, as far in as from the top.
                 Row(
-                    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     photos.forEach { name ->

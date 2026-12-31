@@ -142,7 +142,8 @@ fun SettingsScreen(
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding, vertical = 16.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding, vertical = 16.dp)
+            .padding(bottom = LocalTabBarSpace.current),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(

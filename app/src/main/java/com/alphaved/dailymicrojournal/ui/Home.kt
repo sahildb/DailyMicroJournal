@@ -93,11 +93,13 @@ fun HomeScreen(
     val recent = moments.take(3)
     val memory = fromThisDay(moments, LocalDate.ofEpochDay(today)) { it.entry.entryDate }
 
+    val barSpace = LocalTabBarSpace.current
+
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
             // The extra bottom space lets the last card scroll clear of the New Entry button.
-            contentPadding = PaddingValues(start = ScreenPadding, top = 16.dp, end = ScreenPadding, bottom = 96.dp),
+            contentPadding = PaddingValues(start = ScreenPadding, top = 16.dp, end = ScreenPadding, bottom = 96.dp + barSpace),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             item { Header(today) }
@@ -144,7 +146,8 @@ fun HomeScreen(
         FloatingActionButton(
             onClick = { onNew(today) },
             elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
-            modifier = Modifier.align(Alignment.BottomEnd).padding(horizontal = ScreenPadding, vertical = 16.dp),
+            modifier = Modifier.align(Alignment.BottomEnd).padding(bottom = barSpace)
+                .padding(horizontal = ScreenPadding, vertical = 16.dp),
             shape = CircleShape,
             containerColor = accent().strong,
             contentColor = accent().onStrong,

@@ -107,7 +107,8 @@ fun InsightsScreen(all: List<EntryWithDetails>) {
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding, vertical = 16.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = ScreenPadding, vertical = 16.dp)
+            .padding(bottom = LocalTabBarSpace.current),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Header(today.year) { period = 2 }

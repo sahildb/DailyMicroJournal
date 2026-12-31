@@ -5,10 +5,10 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -139,9 +139,10 @@ fun EntryDetail(
                 Text("Nothing written yet. Tap Edit memory to add more.", side, color = colors.onSurfaceVariant)
             }
             if (draft.tags.isNotEmpty()) {
-                Row(
-                    Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = ScreenPadding),
+                FlowRow(
+                    side.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     draft.tags.forEach { tag ->
                         Surface(color = colors.surfaceVariant, shape = CircleShape) {

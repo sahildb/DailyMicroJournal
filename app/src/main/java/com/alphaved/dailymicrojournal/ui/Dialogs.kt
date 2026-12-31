@@ -117,6 +117,7 @@ fun DayPickerDialog(day: Long, onPick: (Long) -> Unit, onClose: () -> Unit) {
         colors = colors,
     ) {
         // Scrolls where the screen is too short for the whole month, as in landscape.
-        DatePicker(state, Modifier.verticalScroll(rememberScrollState()), colors = colors)
+        // Without the pencil that swaps the calendar for a box to type the date into.
+        DatePicker(state, Modifier.verticalScroll(rememberScrollState()), colors = colors, showModeToggle = false)
     }
 }
