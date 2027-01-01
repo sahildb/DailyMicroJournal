@@ -93,7 +93,7 @@ fun EntryDetail(
             Text(
                 "Memory",
                 Modifier.align(Alignment.Center),
-                style = heading(MaterialTheme.typography.titleLarge).copy(fontSize = 20.sp, lineHeight = 24.sp),
+                style = heading(MaterialTheme.typography.headlineSmall),
             )
             Row(Modifier.align(Alignment.CenterEnd), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CircleButton(onFavorite) {

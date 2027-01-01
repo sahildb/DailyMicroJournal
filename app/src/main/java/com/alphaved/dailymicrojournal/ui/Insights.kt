@@ -147,10 +147,7 @@ fun InsightsScreen(all: List<EntryWithDetails>) {
 @Composable
 private fun Header(year: Int, onRecap: () -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Your little world", style = heading(MaterialTheme.typography.headlineSmall))
-            Text("A look back at how you've been feeling.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Text("Your little world", Modifier.weight(1f), style = heading(MaterialTheme.typography.headlineSmall))
         Surface(onClick = onRecap, shape = CircleShape, color = accent().soft) {
             Text("$year Recap", Modifier.padding(horizontal = 14.dp, vertical = 8.dp), style = MaterialTheme.typography.labelLarge)
         }

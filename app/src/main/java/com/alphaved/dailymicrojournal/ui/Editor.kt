@@ -398,7 +398,7 @@ fun EditorScreen(
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
                         if (isNew) "New Memory" else "Edit Memory",
-                        style = heading(MaterialTheme.typography.titleLarge).copy(fontSize = 20.sp, lineHeight = 24.sp),
+                        style = heading(MaterialTheme.typography.headlineSmall),
                     )
                 }
                 val favorite = draft?.isFavorite == true

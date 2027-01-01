@@ -218,7 +218,7 @@ internal fun ListHeader(title: String, onBack: () -> Unit, action: @Composable (
         Text(
             title,
             Modifier.weight(1f),
-            style = heading(MaterialTheme.typography.titleLarge).copy(fontSize = 20.sp, lineHeight = 24.sp),
+            style = heading(MaterialTheme.typography.headlineSmall),
             textAlign = TextAlign.Center,
         )
         action()

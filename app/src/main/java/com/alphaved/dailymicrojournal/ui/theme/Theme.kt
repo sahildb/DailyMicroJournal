@@ -14,14 +14,14 @@ import com.alphaved.dailymicrojournal.data.ColorTheme
 /** Accent shades that Material's colour scheme has no slot for. [deep] is dark in light and dark mode alike. */
 class ThemeShades(val line: Color, val deep: Color)
 
-val LocalThemeShades = staticCompositionLocalOf { ThemeShades(AccentLine, DeepMoss) }
+val LocalThemeShades = staticCompositionLocalOf { ThemeShades(AccentLine, Umber) }
 
 /** A theme's little picture in the picker, in its light colours whatever the app is showing. */
 class ThemeSample(val panel: Color, val bar: Color, val title: Color, val text: Color)
 
 val ColorTheme.sample: ThemeSample
     get() = when (this) {
-        ColorTheme.WARM_CREAM -> ThemeSample(Color(0xFFF7F4ED), Color(0xFF9FB097), Color(0xFF32312C), Color(0xFFADA090))
+        ColorTheme.WARM_CREAM -> ThemeSample(Color(0xFFF7F4ED), Color(0xFFC2B08C), Color(0xFF32312C), Color(0xFFADA090))
         ColorTheme.SOFT_SAGE -> ThemeSample(Color(0xFFE1F5D7), Color(0xFF42513C), Color(0xFF232E20), Color(0xFF9FB097))
         ColorTheme.BLUSH_PINK -> ThemeSample(Color(0xFFFEEBE7), Color(0xFFD7B2AD), Color(0xFF392624), Color(0xFFD7B2AD))
         ColorTheme.LAVENDER -> ThemeSample(Color(0xFFF4EBFE), Color(0xFFC1B7D3), Color(0xFF2D2838), Color(0xFFC1B7D3))
@@ -75,9 +75,9 @@ private fun dark(
 
 private val Looks = mapOf(
     ColorTheme.WARM_CREAM to Look(
-        light(Olive, SageMist, DeepMoss, Ink, Cream, Linen, Sand),
-        dark(PaleSage, DeepMoss, DeepSage, Night, NightCard, NightHigh, NightLine),
-        ThemeShades(AccentLine, DeepMoss),
+        light(Bronze, Parchment, Umber, Ink, Cream, Linen, Sand),
+        dark(Wheat, Umber, DeepSand, Night, NightCard, NightHigh, NightLine),
+        ThemeShades(AccentLine, Umber),
     ),
     ColorTheme.SOFT_SAGE to Look(
         light(
